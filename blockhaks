@@ -1,0 +1,371 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LocalPlayer = Players.LocalPlayer
+local VIM = game:GetService("VirtualInputManager")
+
+-- === ScreenGui ===
+local screenGui = Instance.new("ScreenGui")
+screenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+screenGui.ResetOnSpawn = false
+
+-- === Welcome Label ===
+local welcomeLabel = Instance.new("TextLabel")
+welcomeLabel.Size = UDim2.new(0, 300, 0, 50)
+welcomeLabel.Position = UDim2.new(0.5, -150, 0, 50)
+welcomeLabel.BackgroundTransparency = 0.3
+welcomeLabel.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+welcomeLabel.TextColor3 = Color3.new(1,1,1)
+welcomeLabel.Text = "Welcome, " .. LocalPlayer.Name .. "!"
+welcomeLabel.Font = Enum.Font.SourceSansBold
+welcomeLabel.TextSize = 24
+welcomeLabel.TextStrokeTransparency = 0.8
+welcomeLabel.Parent = screenGui
+
+task.delay(3, function()
+	welcomeLabel:Destroy()
+end)
+
+-- === Logo Button ===
+local logoBtn = Instance.new("ImageButton")
+logoBtn.Size = UDim2.new(0, 60, 0, 60)
+logoBtn.Position = UDim2.new(0, 20, 0.5, -30)
+logoBtn.BackgroundTransparency = 1
+logoBtn.Image = "rbxassetid://3926307971"
+logoBtn.ImageRectOffset = Vector2.new(324, 204)
+logoBtn.ImageRectSize = Vector2.new(36, 36)
+logoBtn.Draggable = true
+logoBtn.Parent = screenGui
+
+-- === Main Frame ===
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 420, 0, 420)
+mainFrame.Position = UDim2.new(0.5, -210, 0.5, -210)
+mainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+mainFrame.BorderSizePixel = 0
+mainFrame.Visible = false
+mainFrame.Parent = screenGui
+
+logoBtn.MouseButton1Click:Connect(function()
+	mainFrame.Visible = not mainFrame.Visible
+end)
+
+-- === Tab Buttons Helper ===
+local function createTabButton(name, posX)
+	local btn = Instance.new("TextButton")
+	btn.Text = name
+	btn.Size = UDim2.new(0, 120, 0, 30)
+	btn.Position = UDim2.new(0, posX, 0, 10)
+	btn.BackgroundColor3 = Color3.fromRGB(50,50,50)
+	btn.TextColor3 = Color3.fromRGB(255,255,255)
+	btn.Font = Enum.Font.SourceSansBold
+	btn.TextSize = 18
+	btn.BorderSizePixel = 0
+	btn.Parent = mainFrame
+	return btn
+end
+
+local autofarmTab = createTabButton("Autofarm", 0)
+local miscTab = createTabButton("Misc", 130)
+local teleportTab = createTabButton("Teleport", 260)
+
+-- === Tab Frames Helper ===
+local function createTabFrame()
+	local frame = Instance.new("Frame")
+	frame.Size = UDim2.new(1, -20, 1, -60)
+	frame.Position = UDim2.new(0, 10, 0, 50)
+	frame.BackgroundTransparency = 0
+	frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+	frame.BorderSizePixel = 0
+	frame.Visible = false
+	frame.Parent = mainFrame
+	return frame
+end
+
+local autofarmFrame = createTabFrame()
+local miscFrame = createTabFrame()
+local teleportFrame = createTabFrame()
+autofarmFrame.Visible = true
+
+-- Tab Switching
+autofarmTab.MouseButton1Click:Connect(function()
+	autofarmFrame.Visible = true
+	miscFrame.Visible = false
+	teleportFrame.Visible = false
+end)
+miscTab.MouseButton1Click:Connect(function()
+	autofarmFrame.Visible = false
+	miscFrame.Visible = true
+	teleportFrame.Visible = false
+end)
+teleportTab.MouseButton1Click:Connect(function()
+	autofarmFrame.Visible = false
+	miscFrame.Visible = false
+	teleportFrame.Visible = true
+end)
+
+-- === UI Helpers ===
+local function createButton(parent, text)
+	local btn = Instance.new("TextButton")
+	btn.Text = text
+	btn.Size = UDim2.new(0, 200, 0, 35)
+	btn.BackgroundColor3 = Color3.fromRGB(60,60,60)
+	btn.TextColor3 = Color3.fromRGB(255,255,255)
+	btn.Font = Enum.Font.SourceSansBold
+	btn.TextSize = 18
+	btn.BorderSizePixel = 0
+	btn.AutoButtonColor = true
+	btn.Parent = parent
+	return btn
+end
+
+local function createLabeledTextBox(parent, labelText)
+	-- Label
+	local label = Instance.new("TextLabel")
+	label.Text = labelText
+	label.Size = UDim2.new(0, 200, 0, 20)
+	label.BackgroundTransparency = 1
+	label.TextColor3 = Color3.fromRGB(255, 255, 255)
+	label.Font = Enum.Font.SourceSansBold
+	label.TextSize = 18
+	label.Parent = parent
+
+	-- TextBox
+	local box = Instance.new("TextBox")
+	box.Name = "" -- Kosongkan nama
+	box.Size = UDim2.new(0, 200, 0, 35)
+	box.BackgroundColor3 = Color3.fromRGB(50,50,50)
+	box.TextColor3 = Color3.fromRGB(255,255,255)
+	box.Text = "" -- Kosong
+	box.PlaceholderText = "" -- Kosong
+	box.Font = Enum.Font.SourceSans
+	box.TextSize = 18
+	box.ClearTextOnFocus = false
+	box.Parent = parent
+
+	return box
+end
+
+-- === Autofarm Tab ===
+local farming = false
+local startBtn = createButton(autofarmFrame, "Start Autofarm")
+startBtn.Position = UDim2.new(0.5, -100, 0, 50)
+local stopBtn = createButton(autofarmFrame, "Stop Autofarm")
+stopBtn.Position = UDim2.new(0.5, -100, 0, 100)
+
+startBtn.MouseButton1Click:Connect(function()
+	if farming then return end
+	farming = true
+	task.spawn(function()
+		while farming do
+			VIM:SendKeyEvent(true, Enum.KeyCode.D, false, game)
+			VIM:SendKeyEvent(true, Enum.KeyCode.F, false, game)
+			for i = 1, 67 do
+				if not farming then break end
+				task.wait(1)
+			end
+			VIM:SendKeyEvent(false, Enum.KeyCode.D, false, game)
+			VIM:SendKeyEvent(false, Enum.KeyCode.F, false, game)
+
+			if not farming then break end
+			VIM:SendKeyEvent(true, Enum.KeyCode.A, false, game)
+			for i = 1, 15 do
+				if not farming then break end
+				task.wait(1)
+			end
+			VIM:SendKeyEvent(false, Enum.KeyCode.A, false, game)
+
+			if not farming then break end
+			VIM:SendKeyEvent(true, Enum.KeyCode.W, false, game)
+			task.wait(0.2)
+			VIM:SendKeyEvent(false, Enum.KeyCode.W, false, game)
+		end
+	end)
+end)
+
+stopBtn.MouseButton1Click:Connect(function()
+	farming = false
+end)
+
+-- === Misc Tab (Scrollable) ===
+local miscScroll = Instance.new("ScrollingFrame")
+miscScroll.Size = UDim2.new(1, -20, 1, -20)
+miscScroll.Position = UDim2.new(0, 10, 0, 10)
+miscScroll.BackgroundColor3 = Color3.fromRGB(25,25,25)
+miscScroll.BorderSizePixel = 0
+miscScroll.ScrollBarThickness = 8
+miscScroll.CanvasSize = UDim2.new(0,0,0,0)
+miscScroll.Parent = miscFrame
+
+local miscLayout = Instance.new("UIListLayout")
+miscLayout.SortOrder = Enum.SortOrder.LayoutOrder
+miscLayout.Padding = UDim.new(0, 10)
+miscLayout.Parent = miscScroll
+
+local function addToMisc(element)
+	element.Parent = miscScroll
+end
+
+-- AutoChat
+local chatBox = createLabeledTextBox(miscScroll, "AutoChat Message")
+local delayBox = createLabeledTextBox(miscScroll, "AutoChat Delay")
+local chatBtn = createButton(miscScroll, "Start AutoChat")
+addToMisc(chatBtn)
+
+local spamming = false
+chatBtn.MouseButton1Click:Connect(function()
+	if not spamming then
+		spamming = true
+		chatBtn.Text = "Stop AutoChat"
+		task.spawn(function()
+			while spamming do
+				local args = { [1] = chatBox.Text }
+				ReplicatedStorage:WaitForChild("Events"):WaitForChild("ChatRemote"):FireServer(unpack(args))
+				task.wait(tonumber(delayBox.Text) or 1)
+			end
+		end)
+	else
+		spamming = false
+		chatBtn.Text = "Start AutoChat"
+	end
+end)
+
+-- Dropping
+local itemBox = createLabeledTextBox(miscScroll, "Drop Item Name")
+local amountBox = createLabeledTextBox(miscScroll, "Drop Amount")
+local dropBtn = createButton(miscScroll, "Drop Item")
+addToMisc(dropBtn)
+
+dropBtn.MouseButton1Click:Connect(function()
+	local args = { itemBox.Text, tonumber(amountBox.Text) or 1 }
+	ReplicatedStorage:WaitForChild("Events"):WaitForChild("RequestDrop"):InvokeServer(unpack(args))
+end)
+
+-- Speed
+local speedBox = createLabeledTextBox(miscScroll, "WalkSpeed")
+local speedBtn = createButton(miscScroll, "Enable Speed")
+addToMisc(speedBtn)
+local speedOn = false
+
+speedBtn.MouseButton1Click:Connect(function()
+	speedOn = not speedOn
+	if speedOn then
+		speedBtn.Text = "Disable Speed"
+		if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+			LocalPlayer.Character.Humanoid.WalkSpeed = tonumber(speedBox.Text) or 50
+		end
+	else
+		speedBtn.Text = "Enable Speed"
+		if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("Humanoid") then
+			LocalPlayer.Character.Humanoid.WalkSpeed = 16
+		end
+	end
+end)
+
+LocalPlayer.CharacterAdded:Connect(function(char)
+	char:WaitForChild("Humanoid")
+	if speedOn then
+		char.Humanoid.WalkSpeed = tonumber(speedBox.Text) or 50
+	end
+end)
+
+-- ShowPing
+local pingBtn = createButton(miscScroll, "Show Ping")
+addToMisc(pingBtn)
+local pingLabel = Instance.new("TextLabel", screenGui)
+pingLabel.Size = UDim2.new(0, 150, 0, 30)
+pingLabel.Position = UDim2.new(0, 20, 0, 100)
+pingLabel.BackgroundTransparency = 0.3
+pingLabel.BackgroundColor3 = Color3.fromRGB(30,30,30)
+pingLabel.TextColor3 = Color3.fromRGB(255,255,255)
+pingLabel.Visible = false
+
+local showingPing = false
+pingBtn.MouseButton1Click:Connect(function()
+	showingPing = not showingPing
+	pingLabel.Visible = showingPing
+	pingBtn.Text = showingPing and "Hide Ping" or "Show Ping"
+	if showingPing then
+		task.spawn(function()
+			while showingPing do
+				local stats = game:GetService("Stats")
+				local ping = stats.Network.ServerStatsItem["Data Ping"]:GetValueString()
+				pingLabel.Text = "Ping: " .. ping
+				task.wait(1)
+			end
+		end)
+	end
+end)
+
+-- Update Misc canvas size otomatis
+miscLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+	miscScroll.CanvasSize = UDim2.new(0,0,0,miscLayout.AbsoluteContentSize.Y + 10)
+end)
+
+-- === Teleport Tab ===
+local tpBtn = createButton(teleportFrame, "Copy Position")
+tpBtn.Position = UDim2.new(0.5, -100, 0, 20)
+local clearBtn = createButton(teleportFrame, "Clear History")
+clearBtn.Position = UDim2.new(0.5, -100, 0, 70)
+
+local historyFrame = Instance.new("ScrollingFrame")
+historyFrame.Size = UDim2.new(0, 380, 0, 300)
+historyFrame.Position = UDim2.new(0.5, -190, 0, 120)
+historyFrame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+historyFrame.BorderSizePixel = 0
+historyFrame.CanvasSize = UDim2.new(0,0,0,0)
+historyFrame.ScrollBarThickness = 8
+historyFrame.Parent = teleportFrame
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Padding = UDim.new(0, 5)
+listLayout.Parent = historyFrame
+
+local mouse = LocalPlayer:GetMouse()
+local waitingForClick = false
+
+tpBtn.MouseButton1Click:Connect(function()
+	if waitingForClick then return end
+	waitingForClick = true
+	tpBtn.Text = "Click screen to Copy!"
+	local conn
+	conn = mouse.Button1Down:Connect(function()
+		local target = mouse.Hit.Position
+		local posText = "Vector3.new("..math.floor(target.X)..", "..math.floor(target.Y)..", "..math.floor(target.Z)..")"
+		local posVector = Vector3.new(math.floor(target.X), math.floor(target.Y), math.floor(target.Z))
+
+		if setclipboard then setclipboard(posText) end
+		print("Copied position:", posText)
+
+		local newBtn = Instance.new("TextButton")
+		newBtn.Text = posText
+		newBtn.Size = UDim2.new(1, -10, 0, 30)
+		newBtn.BackgroundColor3 = Color3.fromRGB(50,50,50)
+		newBtn.TextColor3 = Color3.fromRGB(255,255,255)
+		newBtn.Font = Enum.Font.SourceSansBold
+		newBtn.TextSize = 16
+		newBtn.Parent = historyFrame
+
+		newBtn.MouseButton1Click:Connect(function()
+			if LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+				LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(posVector)
+			end
+			if setclipboard then setclipboard(posText) end
+			print("Teleport + Copy:", posText)
+		end)
+
+		historyFrame.CanvasSize = UDim2.new(0,0,0,listLayout.AbsoluteContentSize.Y + 10)
+		tpBtn.Text = "Copy Position"
+		waitingForClick = false
+		conn:Disconnect()
+	end)
+end)
+
+clearBtn.MouseButton1Click:Connect(function()
+	for _, child in pairs(historyFrame:GetChildren()) do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+	historyFrame.CanvasSize = UDim2.new(0,0,0,0)
+end)
